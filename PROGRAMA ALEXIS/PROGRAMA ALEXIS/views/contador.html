@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Panel Contador</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f4f4f4; }
+    h2 { background: #FF9800; color: white; padding: 10px; }
+    form { background: white; padding: 15px; margin: 10px 0; border-radius: 8px; }
+    label { display: block; margin-top: 10px; }
+    input, button { padding: 8px; width: 100%; margin-top: 5px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 20px; background: white; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    .section { margin-top: 30px; }
+  </style>
+</head>
+<body>
+  <h2>📊 Panel del Contador</h2>
+
+  <!-- ================== FORMULARIO CONTABILIDAD ================== -->
+  <form id="formContabilidad">
+    <h3>📑 Registrar Contabilidad</h3>
+    <label>Factura: <input type="number" id="factura" required></label>
+    <label>Recibo: <input type="number" id="recibo" required></label>
+    <label>Estado de Cuenta: <input type="number" id="estadoCuenta" required></label>
+    <label>Reporte: <input type="number" id="reporte" required></label>
+    <button type="submit">Guardar Registro</button>
+  </form>
+
+  <!-- ================== LISTA CONTABILIDAD ================== -->
+  <div class="section">
+    <h3>📋 Registros Contables</h3>
+    <button onclick="listarContabilidad()">Actualizar Lista</button>
+    <div id="contabilidad"></div>
+  </div>
+
+  <!-- ================== OTRAS FUNCIONES ================== -->
+  <div class="section">
+    <h3>⚙️ Opciones Adicionales</h3>
+    <button onclick="verReportes()">Ver cantidad de reportes</button>
+    <button onclick="revisionAjustes()">Revisión de Ajustes</button>
+    <button onclick="alertaBalance()">Generar Alerta de Balance</button>
+  </div>
+
+  <script>
+    const API = "http://127.0.0.1:5000";
+
+    // ================== CONTABILIDAD ==================
+    document.getElementById("formContabilidad").addEventListener("submit", async e => {
+      e.preventDefault();
+      const data = {
+        factura: parseInt(document.getElementById("factura").value),
+        recibo: parseInt(document.getElementById("recibo").value),
+        estado_cuenta: parseInt(document.getElementById("estadoCuenta").value),
+        reporte: parseInt(document.getElementById("reporte").value)
+      };
+      const res = await fetch(`${API}/contabilidad`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(data)
+      });
+      const respuesta = await res.json();
+      if (res.ok) {
+        alert("✅ Registro contable guardado");
+        listarContabilidad();
+        e.target.reset();
+      } else {
+        alert("❌ Error: " + respuesta.error);
+      }
+    });
+
+    async function listarContabilidad() {
+      const res = await fetch(`${API}/contabilidad`);
+      const data = await res.json();
+      if (data.length === 0) {
+        document.getElementById("contabilidad").innerHTML = "<p>No hay registros contables.</p>";
+        return;
+      }
+      let html = "<table><tr><th>ID</th><th>Factura</th><th>Recibo</th><th>Estado Cuenta</th><th>Reporte</th></tr>";
+      data.forEach(c => {
+        html += `<tr><td>${c.id}</td><td>${c.factura}</td><td>${c.recibo}</td><td>${c.estado_cuenta}</td><td>${c.reporte}</td></tr>`;
+      });
+      html += "</table>";
+      document.getElementById("contabilidad").innerHTML = html;
+    }
+
+    // ================== FUNCIONES ADICIONALES ==================
+    async function verReportes() {
+      const res = await fetch(`${API}/contabilidad/reportes`);
+      const data = await res.json();
+      alert("📊 Cantidad de reportes: " + data.cantidad_reportes);
+    }
+
+    async function revisionAjustes() {
+      const res = await fetch(`${API}/contabilidad/ajustes`, { method: "POST" });
+      const data = await res.json();
+      alert("⚙️ " + data.mensaje);
+    }
+
+    async function alertaBalance() {
+      const res = await fetch(`${API}/contabilidad/alerta`, { method: "POST" });
+      const data = await res.json();
+      alert("🚨 " + data.mensaje);
+    }
+  </script>
+</body>
+</html>

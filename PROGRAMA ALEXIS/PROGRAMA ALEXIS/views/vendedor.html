@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Panel Vendedor</title>
+  <style>
+    body { font-family: Arial; margin: 20px; background: #f4f4f4; }
+    h2 { background: #4CAF50; color: white; padding: 10px; }
+    form { background: white; padding: 15px; margin: 10px 0; border-radius: 8px; }
+    label { display: block; margin-top: 10px; }
+    input, button { padding: 8px; width: 100%; margin-top: 5px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+  </style>
+</head>
+<body>
+  <h2>🛒 Panel del Vendedor</h2>
+
+  <!-- ================== FORMULARIO REPUESTOS ================== -->
+  <form id="formRepuesto">
+    <h3>📦 Registrar Repuesto</h3>
+    <label>Nombre: <input type="text" id="nombre" required></label>
+    <label>Marca: <input type="text" id="marca"></label>
+    <label>Cantidad: <input type="number" id="cantidad" required></label>
+    <label>Precio: <input type="number" step="0.01" id="precio" required></label>
+    <button type="submit">Guardar Repuesto</button>
+  </form>
+
+  <!-- ================== FORMULARIO VENTAS ================== -->
+  <form id="formVenta">
+    <h3>🧾 Registrar Venta</h3>
+    <label>Cliente: <input type="text" id="cliente" required></label>
+    <label>Repuesto: <input type="text" id="ventaRepuesto" required></label>
+    <label>Precio: <input type="number" step="0.01" id="ventaPrecio" required></label>
+    <label>Cantidad: <input type="number" id="ventaCantidad" required></label>
+    <button type="submit">Guardar Venta</button>
+  </form>
+
+  <!-- ================== FORMULARIO ALERTAS ================== -->
+  <form id="formAlerta">
+    <h3>⚠️ Generar Alerta</h3>
+    <label>Repuesto: <input type="text" id="alertaRepuesto" required></label>
+    <label>Estado: <input type="text" id="alertaEstado" value="Bajo stock"></label>
+    <button type="submit">Crear Alerta</button>
+  </form>
+
+  <!-- ================== TABLA REPUESTOS ================== -->
+  <h3>📋 Repuestos disponibles</h3>
+  <div id="repuestos"></div>
+
+  <script>
+    const API = "http://127.0.0.1:5000";
+
+    // ========== REPUESTOS ==========
+    document.getElementById("formRepuesto").addEventListener("submit", async e => {
+      e.preventDefault();
+      const data = {
+        nombre: document.getElementById("nombre").value,
+        marca: document.getElementById("marca").value,
+        cantidad: parseInt(document.getElementById("cantidad").value),
+        precio: parseFloat(document.getElementById("precio").value)
+      };
+      const res = await fetch(`${API}/repuestos`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(data)
+      });
+      if (res.ok) {
+        alert("✅ Repuesto guardado");
+        listarRepuestos();
+        e.target.reset();
+      }
+    });
+
+    // ========== VENTAS ==========
+    document.getElementById("formVenta").addEventListener("submit", async e => {
+      e.preventDefault();
+      const data = {
+        cliente: document.getElementById("cliente").value,
+        repuesto: document.getElementById("ventaRepuesto").value,
+        precio: parseFloat(document.getElementById("ventaPrecio").value),
+        cantidad: parseInt(document.getElementById("ventaCantidad").value),
+        comentario: "Venta desde web"
+      };
+      const res = await fetch(`${API}/ventas`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(data)
+      });
+      if (res.ok) {
+        alert("✅ Venta registrada");
+        e.target.reset();
+      }
+    });
+
+    // ========== ALERTAS ==========
+    document.getElementById("formAlerta").addEventListener("submit", async e => {
+      e.preventDefault();
+      const data = {
+        repuesto: document.getElementById("alertaRepuesto").value,
+        estado: document.getElementById("alertaEstado").value
+      };
+      const res = await fetch(`${API}/alertas`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(data)
+      });
+      if (res.ok) {
+        alert("⚠️ Alerta creada");
+        e.target.reset();
+      }
+    });
+
+    // ========== LISTAR REPUESTOS ==========
+    async function listarRepuestos() {
+      const res = await fetch(`${API}/repuestos`);
+      const data = await res.json();
+      if (data.length === 0) {
+        document.getElementById("repuestos").innerHTML = "<p>No hay repuestos registrados.</p>";
+        return;
+      }
+      let html = "<table><tr><th>ID</th><th>Nombre</th><th>Marca</th><th>Cantidad</th><th>Precio</th></tr>";
+      data.forEach(r => {
+        html += `<tr><td>${r.id}</td><td>${r.nombre}</td><td>${r.marca || ""}</td><td>${r.cantidad}</td><td>${r.precio}</td></tr>`;
+      });
+      html += "</table>";
+      document.getElementById("repuestos").innerHTML = html;
+    }
+
+    listarRepuestos(); // cargar al inicio
+  </script>
+</body>
+</html>

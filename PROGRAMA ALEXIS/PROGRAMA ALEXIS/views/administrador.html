@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Panel Administrador</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f4f4f4; }
+    h2 { background: #2196F3; color: white; padding: 10px; }
+    form { background: white; padding: 15px; margin: 10px 0; border-radius: 8px; }
+    label { display: block; margin-top: 10px; }
+    input, button { padding: 8px; width: 100%; margin-top: 5px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 20px; background: white; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    .section { margin-top: 30px; }
+  </style>
+</head>
+<body>
+  <h2>🛠️ Panel del Administrador</h2>
+
+  <!-- ================== FORMULARIO PROVEEDORES ================== -->
+  <form id="formProveedor">
+    <h3>🏢 Registrar Proveedor</h3>
+    <label>Nombre: <input type="text" id="nombreProveedor" required></label>
+    <label>Contacto: <input type="text" id="contactoProveedor"></label>
+    <button type="submit">Guardar Proveedor</button>
+  </form>
+
+  <!-- ================== LISTA PROVEEDORES ================== -->
+  <div class="section">
+    <h3>📋 Lista de Proveedores</h3>
+    <button onclick="listarProveedores()">Actualizar Lista</button>
+    <div id="proveedores"></div>
+  </div>
+
+  <!-- ================== INVENTARIO ================== -->
+  <div class="section">
+    <h3>📦 Inventario de Repuestos</h3>
+    <button onclick="listarInventario()">Ver Inventario</button>
+    <div id="inventario"></div>
+  </div>
+
+  <script>
+    const API = "http://127.0.0.1:5000";
+
+    // ================== PROVEEDORES ==================
+    document.getElementById("formProveedor").addEventListener("submit", async e => {
+      e.preventDefault();
+      const data = {
+        nombre: document.getElementById("nombreProveedor").value,
+        contacto: document.getElementById("contactoProveedor").value
+      };
+      const res = await fetch(`${API}/proveedores`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(data)
+      });
+      const respuesta = await res.json();
+      if (res.ok) {
+        alert("✅ Proveedor registrado");
+        listarProveedores();
+        e.target.reset();
+      } else {
+        alert("❌ Error: " + respuesta.error);
+      }
+    });
+
+    async function listarProveedores() {
+      const res = await fetch(`${API}/proveedores`);
+      const data = await res.json();
+      if (data.length === 0) {
+        document.getElementById("proveedores").innerHTML = "<p>No hay proveedores registrados.</p>";
+        return;
+      }
+      let html = "<table><tr><th>ID</th><th>Nombre</th><th>Contacto</th></tr>";
+      data.forEach(p => {
+        html += `<tr><td>${p.id}</td><td>${p.nombre}</td><td>${p.contacto || ""}</td></tr>`;
+      });
+      html += "</table>";
+      document.getElementById("proveedores").innerHTML = html;
+    }
+
+    // ================== INVENTARIO ==================
+    async function listarInventario() {
+      const res = await fetch(`${API}/inventario`);
+      const data = await res.json();
+      if (data.length === 0) {
+        document.getElementById("inventario").innerHTML = "<p>No hay repuestos en inventario.</p>";
+        return;
+      }
+      let html = "<table><tr><th>ID</th><th>Nombre</th><th>Marca</th><th>Cantidad</th><th>Precio</th></tr>";
+      data.forEach(r => {
+        html += `<tr><td>${r.id}</td><td>${r.nombre}</td><td>${r.marca || ""}</td><td>${r.cantidad}</td><td>${r.precio}</td></tr>`;
+      });
+      html += "</table>";
+      document.getElementById("inventario").innerHTML = html;
+    }
+  </script>
+</body>
+</html>
